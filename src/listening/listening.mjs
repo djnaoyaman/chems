@@ -1,3 +1,4 @@
+import { createPlaybackTracker } from './analytics.mjs';
 import { createBufferingNotice } from './buffering.mjs';
 import { session, event as continuityEvent } from './continuity.mjs';
 import { admission, chronological, createQueue, move, receive, queueCoverage } from './model.mjs';
@@ -15,6 +16,7 @@ if (host) {
  const buffering=createBufferingNotice({onSlow:e=>{if(queue&&queue.generation===e.generation&&edition.entries[queue.index]?.id===e.entryId)status(slowText);}});
  const sessionFailures = new Map();
  let returnFocus=null;
+ function track(name, values) { try { window.NaoyamanAnalytics?.track(name, values); } catch {} }
  function updateStart(){
   const candidates=release?[release]:visibleReleases();
   const available=candidates.some(r=>data.editions[r.editionIds[0]].entries.some(e=>!sessionFailures.has(e.id)&&admission(data.videos[e.videoKey],data.recordings[e.recordingId],data.editions[r.editionIds[0]],e).allowed));
@@ -77,7 +79,7 @@ if (host) {
  function filterReleases(){listReleases();if($('release').value!==(release?.id||''))chooseRelease($('release').value);else if(!release)chooseRelease('');else updateStart();rememberRelease();}
  $('type').addEventListener('change',filterReleases);
  $('search').addEventListener('input',filterReleases);
- $('release').addEventListener('change',()=>{chooseRelease($('release').value);rememberRelease();});
+ $('release').addEventListener('change',()=>{const previous=release?.id;chooseRelease($('release').value);rememberRelease();if(release&&release.id!==previous)track('select_content',{content_type:'release',item_id:release.id});});
  function step(delta){queue=move(queue,delta);renderQueue();if(!$('load').disabled)void loadSelected(false,true);}
  $('previous').addEventListener('click',()=>step(-1));
  $('next').addEventListener('click',()=>step(1));
@@ -85,8 +87,10 @@ if (host) {
   if(!queue)return;$('dock').hidden=false;$('dock').scrollTop=0;const entry=edition.entries[queue.index],requestedGeneration=queue.generation;$('load').disabled=true;
   buffering.clear();$('stop').disabled=false;pendingAuto=continuePlayback;continuity=session(entry.id,queue.generation,$('continuous').checked);
   status(ja?'YouTubeを読み込み中です。停止で取り消せます。':'Loading YouTube. Stop cancels this request.');$('visual').textContent=ja?'プレーヤーを読み込み中…':'Loading player…';$('retry').hidden=true;
+  const trackPlayback = createPlaybackTracker(track, entry.id);
   const mounted = await adapter.mount({container:$('visual'),video:data.videos[entry.videoKey],recording:data.recordings[entry.recordingId],edition,entry,selectionGeneration:queue.generation,userRequested:true,continuePlayback,requestPlay,onState:event=>{
    if(!queue)return;const next=receive(queue,event);if(next===queue)return;queue=next;
+   trackPlayback(event.type);
    const slow=buffering.event(event);
    if(['ready','playing','paused','buffering','ended','autoplay-blocked'].includes(event.type)){$('pause').disabled=false;$('load').disabled=false;}
    if(event.type==='error')$('pause').disabled=true;
