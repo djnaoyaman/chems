@@ -1,18 +1,16 @@
 # my Chems の行動計測
 
-測定先は既存の `G-GKZHN40P02`。Googleタグとconfigの追加はありません。
+MINA 共通の GTM-5C8NB8QH を経由し、G-H8FLV1B8H1 に送ります。サイトは chems、分類は music、コンテンツ群は music_guide です。フッターで許可した場合のみ Google のタグを読み込みます。許可の撤回後は送信を停止し、再許可した場合は次のページから再開します。
 
-| イベント | 発火条件 | 送る項目 |
+| イベント | 発火条件 | 許可する値 |
 | --- | --- | --- |
-| music_play | 公式音源プレイヤーの有効な選曲でYouTubeがplayingを返した時。読み込みや再生ボタンクリックでは送らない | 公開カタログのitem_id |
-| music_complete | 上記再生後、再生中にendedを受けた時。停止・一時停止・エラーからの終了は除外 | 公開カタログのitem_id |
-| select_content | 利用者が作品セレクタで別の有効な作品を選んだ時 | content_type=release、公開作品のitem_id |
-| share | native共有またはclipboardのPromiseが成功した時 | method=native/copy、content_type=music_guide |
+| page_view | 公開ページを開いたとき、または初めて許可したとき | 1ページ1回。公開ページ一覧にある正規URLと、そのパスをもとにした固定ID |
+| music_play / music_complete | プレイヤーから再生開始または再生後の終了が通知されたとき | 照合済みの公開曲目ID。選曲ごとに各1回 |
+| select_content | 利用者がセレクタで別の作品を選択 | release と公開作品ID |
+| share | 共有またはコピー成功 | native または copy_link と music_guide |
+| video_open / video_seek_request | 作品ページで埋め込み動画を要求したとき。再生位置の指定は0秒より先のときのみ | 追加項目なし。秒数を送りません |
+| catalog_filter | 作品の種類や年表を絞り込んだとき | ptable または tl |
 
-再生はマウントした選曲ごとに開始・完了各1回。再開、同一状態の反復、古い選曲からの通知では増やしません。作品選択は初期表示・URL復元・プログラムによる選曲で送りません。共有は処理中の連打、キャンセル、失敗、ページ離脱後の古い完了を除外します。nativeの成功は共有APIの成功であり、相手への配送確認ではありません。
+再生の操作と再生実績は別々に集計します。検索語、自由入力、URLのクエリとフラグメント、参照元、個人を識別する情報は送りません。検索語付きURL、検索入力以降、プレビュー、制作環境、404は対象外です。
 
-既設のvideo_open、video_seek_request、catalog_filterなどは維持し、操作要求と実再生を別の意味で扱います。イベントを単純合算しません。拡張計測のpage_view/click/scrollを再送しません。
-
-送信先はサイトIDに固定し、標準のga-disableフラグを尊重します。検索語・自由入力・名前・URLクエリ/フラグメントは追加イベントへ送りません。page_locationはorigin+pathname、page_referrerは既存方式でクエリ/フラグメントを除きます。計測エラーでUIを止めません。
-
-生成元はsrc/site.js、src/launch-tools.js、src/listening/。build.pyが生成物へ組み込みます。局所確認はnode --test tests/test-listening-analytics.mjs、および共有Promise・作品選択・送信パラメータのモック実行。GAの受信とキーイベント設定は別工程です。
+build.py が公開ページと曲目の一覧から src/mina-measure.js の許可リストを生成します。公開時に生成物だけを編集しないでください。再生の状態判定は node --test tests/test-listening-analytics.mjs で確認できます。公開前に GTM の自動ページビューと GA4 の拡張計測、特に検索・フォーム・履歴変更イベントが停止していることを確認してください。
