@@ -164,11 +164,11 @@
   "texts/en/bel.md": "59b9b136076aa80c7f3a743716b8273d2928aa25d2ff4544d20e10825599725a",
   "texts/en/aw.md": "9465e01b42ee5d41e70e00e6611070081a3d001590753ed16b2e7c8e7311946d",
   "texts/en/amep.md": "a1f5d6fc8c4e71e9cf23e6e6a54288cb7f09c3b0dd7f9023ebd2ca0c4a264078",
-  "config.json": "47c3ebc043a3a26099cd18c28dff937c96a061950bc1430a91b6ae4439863fdc",
-  "src/site.js": "d09a2ec6345dea3563a139042aa8453e7f801080c91e07da42e3ef4e3cb396cc",
+  "config.json": "53d53fd5716b48b0cdbf5bbf38cb2c6c060a73c0641ebd716aac9af051ea300c",
+  "src/site.js": "ea73de41fb6da708e47b4db6325be75cb7258c8a2e76643b155fbd750022dc81",
   "src/site.css": "22b4ddd14c31a2fc3f2e2caa8397630067388b993bc53cddc2055359b190d012",
   "src/premium-playback-hint.js": "2d0fde0699ec4b768f5b958318c608bcec6c0f90522efee464f378bb826dcd14",
-  "src/launch-tools.js": "291c07b833b851672c44383bcb46e5d6cbcaffbfad7767f26fbaebdfba7b0781",
-  "src/launch-tools.css": "2e13ae8adc732e645923f64715c5e51f9c5049c6787a33ebb637c5554594da7b",
+  "src/launch-tools.js": "02adda25ef58a3b9df7b79e20ba761af3daf7baf3b824d8452e457f8d0d8473d",
+  "src/launch-tools.css": "50ea8e7b6c23030beaea790bcd7eb524e15c2bd4e8dc2de71cab78941398ed89",
   "src/brand/mychems-wordmark-ivory.svg": "6d3a92e6054508ab36d61df103fc9dea611676ccbbb822b819102ddaac7fe49f"
 }

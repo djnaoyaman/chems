@@ -253,16 +253,13 @@ def layout(lang, key, arg, pg, title, desc, body, ogp, jsonld=None, cur=None):
     hre = ''.join(f'<link rel="alternate" hreflang="{l}" href="{(base + alt[l]) if base else rel(pg, alt[l])}">' for l in LANGS)
     hre += f'<link rel="alternate" hreflang="x-default" href="{(base + alt["ja"]) if base else rel(pg, alt["ja"])}">'
     canon = f'<link rel="canonical" href="{base + pg}">' if base else ''
-    ga = CFG.get('ga_measurement_id', '')
-    gtag = f'''<script async src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}');</script>''' if ga else ''
     return f'''<!DOCTYPE html>
 {signature(key == 'top', lang)}
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-{gtag}
+<script defer src="{rel(pg, 'mina-measure.js')}"></script>
 <title>{esc(full)}</title>
 <meta name="description" content="{esc(desc)}">
 {canon}{hre}
@@ -302,7 +299,7 @@ def layout(lang, key, arg, pg, title, desc, body, ogp, jsonld=None, cur=None):
 {body}
 </main>
 {reading_tools(lang)}
-<footer class="gf"><div class="gf-in"><nav><a href="{rel(pg, path(lang, 'about'))}">{u['about']}</a><a href="{rel(pg, path(lang, 'profile'))}">{u['profile']}</a><a href="{rel(pg, path(lang, 'sources'))}">{u['sources']}</a></nav><p>{u['unofficial']}</p><p class="brand-updated small">{'サイト最終更新' if lang == 'ja' else 'Site last updated'}: <time datetime="{site_modified}">{modified_jst}</time></p></div></footer>
+<footer class="gf"><div class="gf-in"><nav><a href="{rel(pg, path(lang, 'about'))}">{u['about']}</a><a href="{rel(pg, path(lang, 'profile'))}">{u['profile']}</a><a href="{rel(pg, path(lang, 'sources'))}">{u['sources']}</a></nav><p>{u['unofficial']}</p><p class="brand-updated small">{'サイト最終更新' if lang == 'ja' else 'Site last updated'}: <time datetime="{site_modified}">{modified_jst}</time></p><span data-mina-consent></span></div></footer>
 <script>{JS}</script>
 </body>
 </html>
@@ -1090,11 +1087,29 @@ def write_full_text_and_recovery():
         blocks.append('## ' + base + pg + '\n\n' + text)
     open(os.path.join(DIST, 'llms-full.txt'), 'w', encoding='utf-8').write('\n\n'.join(blocks) + '\n')
     # Absolute project URLs work even when GitHub serves this file for a deeply nested missing URL.
-    ga = CFG.get('ga_measurement_id', '')
-    recovery_ga = f'''<script async referrerpolicy="no-referrer" src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}',{{page_location:'{base}404.html',page_referrer:''}});</script>''' if ga else ''
-    recovery = f'''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,follow"><meta name="referrer" content="strict-origin-when-cross-origin"><title>ページが見つかりません | my Chems</title><meta name="description" content="my Chemsの作品・歴史アーカイブへ戻る案内。"><link rel="icon" href="{base}icons/mychems-favicon.ico"><link rel="apple-touch-icon" href="{base}icons/mychems-apple-touch-icon.png"><link rel="manifest" href="{base}site.webmanifest"><meta name="theme-color" content="#000000"><style>{CSS}</style>{recovery_ga}</head><body><main class="wrap page-h" id="main"><a href="{base}" aria-label="myChems"><img src="{base}brand/mychems-wordmark-ivory.svg" alt="myChems" width="1799" height="504" style="width:180px;height:auto"></a><h1>ページが見つかりません</h1><p>URLが変わったか、入力が違っている可能性があります。作品や年表から探してみてください。</p><p><a href="{base}">ホーム</a> · <a href="{base}works/">作品・周期表</a> · <a href="{base}timeline/">年表</a></p><p class="small">非公式のファンアーカイブ。</p></main></body></html>'''
+    recovery = f'''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,follow"><meta name="referrer" content="strict-origin-when-cross-origin"><title>ページが見つかりません | my Chems</title><meta name="description" content="my Chemsの作品・歴史アーカイブへ戻る案内。"><link rel="icon" href="{base}icons/mychems-favicon.ico"><link rel="apple-touch-icon" href="{base}icons/mychems-apple-touch-icon.png"><link rel="manifest" href="{base}site.webmanifest"><meta name="theme-color" content="#000000"><style>{CSS}</style></head><body><main class="wrap page-h" id="main"><a href="{base}" aria-label="myChems"><img src="{base}brand/mychems-wordmark-ivory.svg" alt="myChems" width="1799" height="504" style="width:180px;height:auto"></a><h1>ページが見つかりません</h1><p>URLが変わったか、入力が違っている可能性があります。作品や年表から探してみてください。</p><p><a href="{base}">ホーム</a> · <a href="{base}works/">作品・周期表</a> · <a href="{base}timeline/">年表</a></p><p class="small">非公式のファンアーカイブ。</p></main></body></html>'''
     open(os.path.join(DIST, '404.html'), 'w', encoding='utf-8').write(recovery)
+
+def write_measurement(listening):
+    # Rebuild the allowlist from the same public pages and catalog as this deployment.
+    paths = []
+    for pg in sorted(PAGES):
+        if not re.fullmatch(r'(?:[a-z0-9-]+/)*index\.html', pg):
+            raise ValueError('Unexpected public page path')
+        paths.append('/chems/' + pg)
+    releases = [r['id'] for r in listening['releases']]
+    tracks = [e['id'] for edition in listening['editions'].values()
+              for e in edition['entries'] if e['videoKey']]
+    if not all(re.fullmatch(r'[a-z0-9-]{1,80}', v) for v in releases + tracks):
+        raise ValueError('Unexpected catalog identifier')
+    with open(os.path.join(ROOT, 'src', 'mina-measure.js'), encoding='utf-8') as source:
+        template = source.read()
+    marker = '/* PUBLIC_CATALOG */{}'
+    if template.count(marker) != 1:
+        raise ValueError('Missing measurement catalog placeholder')
+    payload = json.dumps(dict(paths=paths, releases=releases, tracks=tracks), separators=(',', ':'))
+    with open(os.path.join(DIST, 'mina-measure.js'), 'w', encoding='utf-8') as target:
+        target.write(template.replace(marker, payload))
 
 def main():
     if os.path.exists(DIST): shutil.rmtree(DIST)
@@ -1117,6 +1132,7 @@ def main():
     write_seo_files()
     write_full_text_and_recovery()
     listening = listening_catalog(WORKS, J('listening-sources.json'))
+    write_measurement(listening)
     for release in listening['releases']:
         release['articlePath'] = {lang: rel(path(lang, 'works'), path(lang, 'work', release['id'])) for lang in LANGS}
     shutil.copytree(os.path.join(ROOT, 'src', 'listening'), os.path.join(DIST, 'listening'))

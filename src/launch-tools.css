@@ -12,3 +12,11 @@
 .skip-link:focus{transform:none}
 .gh nav a,.gh .lang{min-height:44px}
 @supports(padding:max(0px)){.gh-in,.gf-in,.wrap,.reading-tools{padding-left:max(1.25rem,env(safe-area-inset-left));padding-right:max(1.25rem,env(safe-area-inset-right))}}
+
+.gf [data-mina-consent]:empty {display:none}
+.gf [data-mina-consent] {color:var(--paper);font-size:.875rem;line-height:1.8;overflow-wrap:anywhere}
+.gf .mina-choice {font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:2px;min-height:44px;padding:.4rem .75rem;margin:.2rem .4rem .2rem 0;cursor:pointer}
+.gf .mina-choice:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.gf .mina-choice:disabled {cursor:default;opacity:.65}
+.gf .mina-details:not([hidden]) {display:block;max-width:40em}
+@media print {.gf [data-mina-consent] {display:none!important}}

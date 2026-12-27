@@ -10,7 +10,7 @@ async function run(kind){
  if(busy)return;busy=true;share.disabled=copy.disabled=true;var id=++operation;
  try{
   if(kind==='native'&&navigator.share){await navigator.share({title:document.title,url:url});if(id!==operation)return;completed('native');say(en?'Share sheet closed.':'共有画面を閉じました。');}
-  else{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error('unavailable');await navigator.clipboard.writeText(url);if(id!==operation)return;manual.hidden=true;completed('copy');say(en?'Link copied.':'リンクをコピーしました。');}
+  else{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error('unavailable');await navigator.clipboard.writeText(url);if(id!==operation)return;manual.hidden=true;completed('copy_link');say(en?'Link copied.':'リンクをコピーしました。');}
  }catch(error){
   if(id!==operation)return;
   if(error&&error.name==='AbortError'){say(en?'Sharing cancelled.':'共有をキャンセルしました。');}
