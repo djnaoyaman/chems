@@ -1,0 +1,71 @@
+{
+  "version": "2.1.0",
+  "site_url": "https://djnaoyaman.github.io/chems/",
+  "source_mode": "generated",
+  "source": [
+    "src/",
+    "data/",
+    "texts/ja/",
+    "art/",
+    "config.json",
+    "build.py"
+  ],
+  "public_root": "dist",
+  "analytics_mode": "consent",
+  "build_commands": [
+    [
+      "python3",
+      "build.py"
+    ]
+  ],
+  "exclude": [],
+  "required_files": [
+    "index.html",
+    "sitemap.xml",
+    "robots.txt",
+    "404.html"
+  ],
+  "required_repo_files": [
+    ".github/workflows/pages.yml",
+    ".github/workflows/premium-hint-checks.yml",
+    "build.py",
+    "tests/listening-protected.json",
+    "tests/test-archive-browser.cjs",
+    "tests/test-archive.py",
+    "tests/test-device-icons.py",
+    "tests/test-launch-package.cjs",
+    "tests/test-listening-adapter.mjs",
+    "tests/test-listening-analytics.mjs",
+    "tests/test-listening-browser.cjs",
+    "tests/test-listening-buffering.mjs",
+    "tests/test-listening-continuity.mjs",
+    "tests/test-listening-entry-browser.cjs",
+    "tests/test-listening-model.mjs",
+    "tests/test-listening.cjs",
+    "tests/test-premium-hint-browser.cjs",
+    "tests/test-premium-hint.cjs",
+    "tests/test-profile-browser.cjs",
+    "tests/test-profile.py",
+    "tests/test-reading-audit-browser.cjs",
+    "tests/test-reading-tools-browser.cjs",
+    "tests/test-reading-tools.cjs",
+    "tests/test-site-updated.py",
+    "tests/test-sources-scroll-browser.cjs",
+    "tests/test-usability-browser.cjs",
+    "tests/test-wordmark-browser.cjs",
+    "tests/test-wordmark.py"
+  ],
+  "live_samples": [
+    "works/index.html",
+    "timeline/index.html",
+    "about/index.html",
+    "mina-measure.js",
+    "robots.txt"
+  ],
+  "samples": [
+    "works/index.html",
+    "timeline/index.html",
+    "about/index.html"
+  ],
+  "loader": "src/mina-measure.js"
+}
