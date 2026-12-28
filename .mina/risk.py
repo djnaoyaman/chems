@@ -254,4 +254,32 @@ def main():
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:
             print('level='+str(level),file=f)
             print('raster='+str(bool(result['images'])).lower(),file=f)
+
+def source_risk(p, old, new, plan):
+    """Classify the actual my Chems inputs. Release risk is an independent lower bound."""
+    if new is None or not plan['reasons'] or CONTROL.search(p): return 4
+    suffix=PurePosixPath(p).suffix.lower()
+    if re.fullmatch(r'art/[\w-]+\.\w+',p) and suffix in RASTER:
+        return 2 if p in plan['images'] and plan['reasons'].get(p)==2 else 4
+    if re.fullmatch(r'texts/ja/[\w-]+\.md',p):
+        if not any(k.startswith('works/') and k.endswith('/index.html') for k in plan['html']): return 4
+        if TRACK.search(new) or (old and TRACK.search(old)): return 4
+        if old is None or not old.strip(): return 2
+        if not new.strip(): return 4
+        return 1 if size_delta(old,new)<=40 else 2
+    if p.startswith('src/') and suffix in {'.js','.mjs','.css'}:
+        return file_level(p,old,new)
+    return 4
+
+def release_level(plan, paths, previous, read_old, read_new):
+    levels=[plan['level']]
+    if plan['errors']: raise ValueError('Cannot classify a broken release')
+    for p in paths:
+        old=read_old(p) if p in previous else None
+        new=read_new(p)
+        levels.append(source_risk(p,old,new,plan))
+        if p in previous and previous[p][0]!='100644': levels.append(4)
+    if not all(type(x) is int and 1<=x<=4 for x in levels): raise ValueError('Invalid level')
+    return max(levels)
+
 if __name__=='__main__': main()
