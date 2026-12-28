@@ -48,6 +48,26 @@ with tempfile.TemporaryDirectory(prefix='mina-release-') as temp:
     try:
         old=build(deployed,base)
         baseline=manifest(old)
+        # Diagnose unstable fragment identifiers against the active deployment.
+        from urllib.request import urlopen
+        import importlib.util
+        import sys
+        sys.path.insert(0,str(deployed))
+        import build
+        events=build.all_events('ja')
+        with urlopen(cfg['site_url']+'timeline/',timeout=25) as response:
+            timeline=response.read().decode('utf-8')
+        ids=re.findall(r'<span class="yr" id="(y[0-9]+-[0-9]+)"',timeline)
+        assert len(ids)==len(events)
+        for event,slug in zip(events,ids):
+            assert slug.startswith('y'+event['date'][:4]+'-')
+            print('Published anchor',hashlib.sha256(event['ja'].encode()).hexdigest(),slug)
+        for path in ['timeline/','equations/adam-smith/','equations/aurora/','equations/beck/','equations/noel-gallagher/']:
+            with urlopen(cfg['site_url']+path,timeout=25) as response:
+                live=response.read().decode('utf-8')
+            found=re.findall(r'<span class="yr" id="(y[0-9]+-[0-9]+)"',live)
+            assert set(found)<=set(ids),path
+            print('Live anchors',path,len(found))
         fresh=tmp/'fresh'
         git('worktree','add','--detach',str(fresh),head)
         try:
