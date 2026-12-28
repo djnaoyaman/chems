@@ -48,26 +48,6 @@ with tempfile.TemporaryDirectory(prefix='mina-release-') as temp:
     try:
         old=build(deployed,base)
         baseline=manifest(old)
-        # Diagnose unstable fragment identifiers against the active deployment.
-        from urllib.request import urlopen
-        import importlib.util
-        import sys
-        sys.path.insert(0,str(deployed))
-        import build
-        events=build.all_events('ja')
-        with urlopen(cfg['site_url']+'timeline/',timeout=25) as response:
-            timeline=response.read().decode('utf-8')
-        ids=re.findall(r'<span class="yr" id="(y[0-9]+-[0-9]+)"',timeline)
-        assert len(ids)==len(events)
-        for event,slug in zip(events,ids):
-            assert slug.startswith('y'+event['date'][:4]+'-')
-            print('Published anchor',hashlib.sha256(event['ja'].encode()).hexdigest(),slug)
-        for path in ['timeline/','equations/adam-smith/','equations/aurora/','equations/beck/','equations/noel-gallagher/']:
-            with urlopen(cfg['site_url']+path,timeout=25) as response:
-                live=response.read().decode('utf-8')
-            found=re.findall(r'<span class="yr" id="(y[0-9]+-[0-9]+)"',live)
-            assert set(found)<=set(ids),path
-            print('Live anchors',path,len(found))
         fresh=tmp/'fresh'
         git('worktree','add','--detach',str(fresh),head)
         try:
@@ -75,6 +55,24 @@ with tempfile.TemporaryDirectory(prefix='mina-release-') as temp:
         finally:git('worktree','remove','--force',str(fresh))
         current=build(Path.cwd(),head)
         candidate=manifest(current)
+        ledger=json.loads(Path('data/published-anchors.json').read_text())
+        assert len(ledger)>=78
+        if 'data/published-anchors.json' in before:
+            assert json.loads(read(base,'data/published-anchors.json')).items()<=ledger.items()
+        def anchors(directory):
+            return re.findall(r'<span class="yr" id="([^"]+)"',(directory/'timeline/index.html').read_text())
+        ids=anchors(current)
+        assert len(ids)==len(set(ids)) and set(ledger.values())<=set(ids), 'timeline anchor lost or duplicated'
+        if 'data/published-anchors.json' in before:
+            assert set(anchors(old))<=set(ids)
+        else:
+            from urllib.request import urlopen
+            for path in ['timeline/','equations/adam-smith/','equations/aurora/','equations/beck/','equations/noel-gallagher/']:
+                with urlopen(cfg['site_url']+path,timeout=30) as r:
+                    actual=re.findall(r'<span class="yr" id="([^"]+)"',r.read().decode('utf-8'))
+                proposed=re.findall(r'<span class="yr" id="([^"]+)"',(current/path/'index.html').read_text())
+                assert actual and actual==proposed,path
+                print('Preserved live anchors',path,len(actual))
         equal(first,candidate)
         try:equal(first,{**candidate,'index.html':'fault'})
         except ValueError:print('Injected output drift rejected')

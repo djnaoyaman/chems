@@ -53,14 +53,19 @@
     "tests/test-sources-scroll-browser.cjs",
     "tests/test-usability-browser.cjs",
     "tests/test-wordmark-browser.cjs",
-    "tests/test-wordmark.py"
+    "tests/test-wordmark.py",
+    "data/published-anchors.json"
   ],
   "live_samples": [
     "works/index.html",
     "timeline/index.html",
     "about/index.html",
     "mina-measure.js",
-    "robots.txt"
+    "robots.txt",
+    "equations/adam-smith/index.html",
+    "equations/aurora/index.html",
+    "equations/beck/index.html",
+    "equations/noel-gallagher/index.html"
   ],
   "samples": [
     "works/index.html",
