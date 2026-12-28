@@ -108,11 +108,13 @@ with tempfile.TemporaryDirectory(prefix='mina-release-') as temp:
             plan=scan(left,right,'auto',relcfg)
         finally:os.chdir(original)
         assert not plan['errors'],plan['errors']
-        def source_level(p):
-            if p.startswith('dist/') and Path(p).suffix.lower() in CODE|RASTER|HTML and p in before and p[5:] in plan['reasons']:
-                return plan['reasons'][p[5:]]
-            return 4
-        level=max([plan['level']]+[source_level(p) for p in delta])
+        from risk import release_level
+        def content(ref,p):
+            if Path(p).suffix.lower() in {'.js','.mjs','.css','.md'}:
+                return read(ref,p).decode('utf-8-sig')
+            return ''
+        level=release_level(plan,delta,before,lambda p:content(base,p),lambda p:content(head,p))
+        if any(after[p][0]!='100644' for p in delta):level=4
         assert level in (1,2,3,4)
         assert all(p in candidate for p in cfg['live_samples'])
         plan.update(level=level,base=base,head=head,source_changes=delta,files=len(candidate))

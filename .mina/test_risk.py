@@ -55,3 +55,21 @@ def check():
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp); check()
+
+if __name__=='__main__':
+    from risk import release_level
+    raw='texts/ja/box.md'
+    art='art/box.jpg'
+    style='src/site.css'
+    page='works/box/index.html'
+    def trial(expected,paths,output=1):
+        plan={'level':output,'reasons':{page:1,art:2},'images':[art],'html':[page],'errors':[]}
+        assert release_level(plan,paths,{p:('100644',) for p in paths},lambda p:'before',lambda p:'after')==expected
+    trial(1,[raw])
+    trial(2,[raw,art],2)
+    trial(3,[raw,art,style])
+    trial(4,[raw,'build.py'])
+    trial(4,[art,'src/listening/analytics.mjs'])
+    trial(4,[raw,'unmapped.pdf'])
+    trial(4,[raw],4)
+    print('my Chems source routing: all four levels, mixed, unknown and output escalation passed')
