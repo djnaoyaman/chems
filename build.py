@@ -581,6 +581,14 @@ def all_events(lang):
         return (y, 0 if e.get('auto') else 1, e['atomic'] if e.get('auto') else int(p[1]) if len(p) > 1 else 0, int(p[2]) if len(p) > 2 else 0)
     return sorted(ev, key=key)
 
+# Preserve the fragment URLs in the 2026-12-28 production timeline.
+# Python's built-in string hash changes with every interpreter process.
+PUBLISHED_ANCHORS = J('published-anchors.json')
+
+def event_anchor(event, lang):
+    key = hashlib.sha256(event[lang].encode('utf-8')).hexdigest()
+    return PUBLISHED_ANCHORS.get(key, 'y' + event['date'][:4] + '-' + key[:16])
+
 def ev_li(e, lang, pg, refs=None):
     u = UI[lang]; dc = palette(W[e['work']])[0] if e.get('work') else KC[e['kind']]
     if dc == UNPRINTED[0] and e['kind'] != 'work': dc = KC[e['kind']]
@@ -604,7 +612,7 @@ def ev_li(e, lang, pg, refs=None):
         if af:
             art_html = f'<a class="tl-art" href="{rel(pg, path(lang, "work", e["work"]))}" tabindex="-1" aria-hidden="true"><img src="{rel(pg, "art/" + os.path.basename(af))}" alt="" width="80" height="80" loading="lazy" decoding="async"></a>'
     body = f'<div class="tl-body"><span class="chip">{u["kinds"][e["kind"]]}</span><p>{txt}</p><p class="src">{src}</p></div>'
-    return f'<li data-kind="{e["kind"]}" style="--kc:{KC[e["kind"]]};--dc:{dc}"><span class="yr" id="y{p[0]}-{abs(hash(e[lang])) % 100000}">{p[0]}{f"<small>{small}</small>" if small else ""}</span><div class="tl-row">{art_html}{body}</div></li>'
+    return f'<li data-kind="{e["kind"]}" style="--kc:{KC[e["kind"]]};--dc:{dc}"><span class="yr" id="{event_anchor(e, lang)}">{p[0]}{f"<small>{small}</small>" if small else ""}</span><div class="tl-row">{art_html}{body}</div></li>'
 
 def top_page(lang):
     u = UI[lang]; pg = path(lang, 'top'); refs = Refs()
