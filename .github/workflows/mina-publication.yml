@@ -14,7 +14,7 @@ concurrency:
 jobs:
   publication-contract:
     name: MINA publication contract
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +24,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the same Japanese fonts as Pages
+      - name: Match the actual Pages build host and fonts
         run: |
+          set -euo pipefail
+          . /etc/os-release
+          test "$VERSION_ID" = '26.04'
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; DPkg::Lock::Timeout "90";' | sudo tee /etc/apt/apt.conf.d/90mina-retry
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra
+          dpkg-query -W fonts-noto-cjk fonts-noto-cjk-extra
+          sha256sum /usr/share/fonts/opentype/noto/NotoSansCJK-{Black,Regular}.ttc
       - run: python3 -m pip install Pillow
       - uses: actions/setup-node@v4
         with:
@@ -130,7 +135,7 @@ jobs:
   verify-public:
     name: Compare public files after push
     if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -140,11 +145,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the same Japanese fonts as Pages
+      - name: Match the actual Pages build host and fonts
         run: |
+          set -euo pipefail
+          . /etc/os-release
+          test "$VERSION_ID" = '26.04'
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; DPkg::Lock::Timeout "90";' | sudo tee /etc/apt/apt.conf.d/90mina-retry
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra
+          dpkg-query -W fonts-noto-cjk fonts-noto-cjk-extra
+          sha256sum /usr/share/fonts/opentype/noto/NotoSansCJK-{Black,Regular}.ttc
       - run: python3 -m pip install Pillow
       - uses: actions/setup-node@v4
         with:
