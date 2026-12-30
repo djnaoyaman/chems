@@ -29,6 +29,36 @@ def manifest(root):
         assert not p.is_symlink()
         if p.is_file():entries[p.relative_to(root).as_posix()]=hashlib.sha256(p.read_bytes()).hexdigest()
     return entries
+def verify_base_ogp(expected):
+    """The exact previous Pages deployment must still serve every generated OGP byte."""
+    import concurrent.futures as cf
+    import time
+    from urllib.request import Request, urlopen
+    from urllib.parse import quote
+    paths = {p: h for p, h in expected.items() if p.startswith('ogp/') and p.endswith('.png')}
+    if not paths:
+        raise ValueError('No generated OGP images in the base manifest')
+    def match(p):
+        url = cfg['site_url'] + quote(p)
+        try:
+            with urlopen(Request(url, headers={'Cache-Control': 'no-cache',
+                         'User-Agent': 'MINA-publication-check/2'}), timeout=15) as response:
+                return (response.status == 200 and response.url == url and
+                        hashlib.sha256(response.read()).hexdigest() == paths[p])
+        except (OSError, ValueError):
+            return False
+    pending = set(paths)
+    with cf.ThreadPoolExecutor(max_workers=4) as pool:
+        for delay in (0, 3, 10):
+            if delay: time.sleep(delay)
+            queued = sorted(pending)
+            for p, ok in zip(queued, pool.map(match, queued)):
+                if ok: pending.remove(p)
+            if not pending: break
+    print(f'Previous production OGP bytes: {len(paths)-len(pending)}/{len(paths)}', flush=True)
+    if pending:
+        raise ValueError('Previous production OGP mismatch: ' + str(sorted(pending)[:20]))
+
 def equal(a,b):
     if a!=b:raise ValueError('Build drift: '+str(sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))[:10]))
 def snapshot(target,src):
@@ -48,6 +78,8 @@ with tempfile.TemporaryDirectory(prefix='mina-release-') as temp:
     try:
         old=build(deployed,base)
         baseline=manifest(old)
+        if os.environ['GITHUB_EVENT_NAME']=='pull_request':
+            verify_base_ogp(baseline)
         fresh=tmp/'fresh'
         git('worktree','add','--detach',str(fresh),head)
         try:
