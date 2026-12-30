@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,17 +34,96 @@ jobs:
       - run: node --test tests/test-listening-model.mjs tests/test-listening-adapter.mjs tests/test-listening-continuity.mjs tests/test-listening-buffering.mjs
       - run: node tests/test-premium-hint.cjs
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/test-premium-hint-browser.cjs
-      - run: node tests/test-wordmark-browser.cjs
-      - run: node tests/test-profile-browser.cjs
-      - run: node tests/test-archive-browser.cjs
-      - run: node tests/test-reading-tools-browser.cjs
-      - run: node tests/test-listening-browser.cjs
-      - run: node tests/test-listening-entry-browser.cjs
-      - run: node tests/test-usability-browser.cjs
-      - run: node tests/test-reading-audit-browser.cjs
-      - run: node tests/test-sources-scroll-browser.cjs
+      - name: Prepare exact native Playwright 1.56.1 on Ubuntu 24.04
+        env:
+          # Official Noble digest previously verified by the Sakanamushi and Youkai native checks.
+          # Last successful Chems native job 161718111647: Ubuntu 24.04, Chromium 141.0.7390.37 rev1194, FFmpeg1011.
+          IMAGE: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$IMAGE"
+          NODE_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          test -x "$NODE_ROOT/bin/node"
+          test -x "$NODE_ROOT/bin/npm"
+          docker run --rm -i --pull=never --network none --user "$(id -u):$(id -g)" \
+            --cap-drop=ALL --security-opt=no-new-privileges -e HOME=/tmp \
+            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright -e EXPECTED_NODE_VERSION="$(node -p process.versions.node)" \
+            -v "$NODE_ROOT:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            --entrypoint /opt/mina-node/bin/node "$IMAGE" - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          assert.match(fs.readFileSync('/etc/os-release', 'utf8'), /^VERSION_ID="?24\.04"?$/m);
+          assert.equal(process.arch, 'x64');
+          assert.equal(process.versions.node, process.env.EXPECTED_NODE_VERSION);
+          for (const pkg of ['playwright', 'playwright-core']) assert.equal(require(pkg + '/package.json').version, '1.56.1');
+          const core = path.dirname(require.resolve('playwright-core/package.json'));
+          const {browsers} = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8'));
+          for (const [name, revision, version] of [['chromium','1194','141.0.7390.37'], ['chromium-headless-shell','1194','141.0.7390.37'], ['ffmpeg','1011']]) {
+            const b = browsers.find(x => x.name === name);
+            assert.equal(b.revision, revision);
+            if (version) assert.equal(b.browserVersion, version);
+            const dir = '/ms-playwright/' + name.replaceAll('-', '_') + '-' + revision;
+            assert.ok(fs.statSync(dir).isDirectory(), dir);
+            console.log(name, revision, b.browserVersion || '', dir);
+          }
+          fs.accessSync(require('playwright').chromium.executablePath(), fs.constants.X_OK);
+          console.log('Node', process.versions.node, 'Playwright', require('playwright/package.json').version);
+          NODE
+          printf 'MINA_NATIVE_NODE_ROOT=%s\nMINA_NATIVE_PW_IMAGE=%s\n' "$NODE_ROOT" "$IMAGE" >> "$GITHUB_ENV"
+      - name: Run all existing Chromium reviews with the exact host Japanese fonts
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts"
+          sans="$(fc-match -f '%{file}' 'Noto Sans CJK JP')"
+          serif="$(fc-match -f '%{file}' 'Noto Serif CJK JP')"
+          test -s "$sans" && test -s "$serif"
+          dpkg-query -W fonts-noto-cjk fonts-noto-cjk-extra
+          docker run --rm -i --pull=never --network none --init --shm-size=1g \
+            --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e EXPECTED_SANS="$(sha256sum "$sans" | cut -d' ' -f1)" \
+            -e EXPECTED_SERIF="$(sha256sum "$serif" | cut -d' ' -f1)" \
+            -v /usr/share/fonts:/usr/share/fonts:ro -v /usr/local/share/fonts:/usr/local/share/fonts:ro \
+            -v "$MINA_NATIVE_NODE_ROOT:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            -v "$GITHUB_WORKSPACE/test-artifacts:/work/test-artifacts" \
+            --entrypoint /bin/bash "$MINA_NATIVE_PW_IMAGE" -se <<'TEST'
+          set -euo pipefail
+          export PATH="/opt/mina-node/bin:$PATH"
+          test "$(sha256sum "$(fc-match -f '%{file}' 'Noto Sans CJK JP')" | cut -d' ' -f1)" = "$EXPECTED_SANS"
+          test "$(sha256sum "$(fc-match -f '%{file}' 'Noto Serif CJK JP')" | cut -d' ' -f1)" = "$EXPECTED_SERIF"
+          echo "Verified identical host Noto Sans/Serif CJK fonts"
+          echo "::group::tests/test-premium-hint-browser.cjs"
+          time node tests/test-premium-hint-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-wordmark-browser.cjs"
+          time node tests/test-wordmark-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-profile-browser.cjs"
+          time node tests/test-profile-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-archive-browser.cjs"
+          time node tests/test-archive-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-reading-tools-browser.cjs"
+          time node tests/test-reading-tools-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-listening-browser.cjs"
+          time node tests/test-listening-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-listening-entry-browser.cjs"
+          time node tests/test-listening-entry-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-usability-browser.cjs"
+          time node tests/test-usability-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-reading-audit-browser.cjs"
+          time node tests/test-reading-audit-browser.cjs
+          echo "::endgroup::"
+          echo "::group::tests/test-sources-scroll-browser.cjs"
+          time node tests/test-sources-scroll-browser.cjs
+          echo "::endgroup::"
+          TEST
       - uses: actions/upload-artifact@v4
         if: always()
         with:
