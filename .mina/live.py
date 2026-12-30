@@ -22,6 +22,10 @@ if name=='kikizake-university':
     paths+=['radio/index.html','essays/index.html','essays/e13/index.html','radio/shiwa-kingyo-logo.png','radio/mineralion-logo.png','directory.js','mina.js']
 if name=='tetsugaku-collection': paths+=['collection.js','routes.js','prints/gate.webp']
 paths+=cfg.get('live_samples',[])
+# Every generated OGP must match the independently recreated production bytes.
+ogp_paths=sorted(p.relative_to(root).as_posix() for p in (root/'ogp').rglob('*.png') if p.is_file())
+assert ogp_paths, 'No generated OGP images to verify'
+paths+=ogp_paths
 expected={}
 for p in set(paths):
     assert not p.startswith('/') and '..' not in Path(p).parts
@@ -83,6 +87,7 @@ with cf.ThreadPoolExecutor(max_workers=4) as pool:
 confirm_pages(release)
 summary=f"Public files matching {os.environ['GITHUB_SHA'][:12]}: {len(expected)-len(pending)}/{len(expected)}"
 print(summary)
+print(f'Production OGP bytes: {len(ogp_paths)-len(set(ogp_paths)&pending)}/{len(ogp_paths)}')
 with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
     print(summary,file=f)
     for p in sorted(expected):print('-',p,'(pending)' if p in pending else '(verified)',file=f)
