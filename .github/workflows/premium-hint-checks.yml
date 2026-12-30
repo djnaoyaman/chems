@@ -1,7 +1,13 @@
 name: Check transient Premium hint
 on:
+  # The generated release classifier treats every source path outside the old
+  # art/**, texts/ja/** and src/** families as L4. Those families were already
+  # covered by the old native path filter. Thus no genuine L1/L2 change can
+  # skip this native suite, and L3/L4 must also run it. Run the unchanged QA
+  # on every PR and main push; the separate MINA contract routes L1–L4.
   pull_request:
-    paths: ['art/**', 'texts/ja/**', 'config.json', 'src/**', 'build.py', 'tests/test-wordmark*', 'tests/test-device-icons.py', 'tests/test-profile*', 'tests/test-archive*', 'data/**', 'tests/test-premium-hint*.cjs', 'tests/test-launch-package.cjs', 'tests/test-reading-tools*.cjs', 'tests/test-reading-audit*', 'tests/test-usability*', 'tests/test-sources-scroll*', 'tests/test-listening*', 'tests/listening-protected.json', 'tools/listening_catalog.py', 'tools/site_updated.py', 'tests/test-site-updated.py', 'tools/generate_icons.py', 'tools/preview_bundle.py', 'notes/preview.html', '.github/workflows/premium-hint-checks.yml']
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
